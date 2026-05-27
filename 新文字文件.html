@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣遊蕩犬分析 - 周子堯</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #1a202c; color: #e2e8f0; font-family: 'PingFang TC', sans-serif; }
+        .county-path { fill: #2d3748; stroke: #4a5568; stroke-width: 0.5; cursor: pointer; transition: all 0.3s; }
+        .county-path:hover { stroke: #fff; stroke-width: 1.5; filter: brightness(1.3); }
+        #tooltip { position: absolute; pointer-events: none; background: rgba(0,0,0,0.9); padding: 12px; border-radius: 8px; display: none; z-index: 100; border: 1px solid #f97316; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); }
+    </style>
+</head>
+<body class="p-4 md:p-12">
+
+    <header class="max-w-5xl mx-auto text-center mb-16">
+        <h1 class="text-5xl font-black text-orange-500 mb-4 tracking-tight">臺灣遊蕩犬分析</h1>
+        <p class="text-xl text-gray-400">作者：周子堯</p>
+    </header>
+
+    <!-- 前言區塊 -->
+    <section class="max-w-4xl mx-auto bg-gray-800 p-8 rounded-2xl shadow-2xl mb-12 border border-gray-700">
+        <h2 class="text-2xl font-bold mb-4 text-orange-300">前言</h2>
+        <p class="leading-relaxed text-gray-300 text-justify">
+            本專案旨在呈現 113 年臺灣各縣市遊蕩犬分布現況，透過數據視覺化提升大眾對動保政策與公共安全的理性討論。遊蕩犬議題涉及動物福利、生態平衡及居民生活品質，精確的數據分佈能協助政府與民間組織更有效地配置絕育與安置資源。本網頁數據完全引用自「農業部動物保護資訊網」最新調查結果 [1, 2]，人口數據則參考內政部 112 年 12 月統計資料 [1]。透過地圖與圖表，我們能直觀觀察到臺灣城鄉間在遊蕩犬管理上所面臨的不同挑戰。
+        </p>
+    </section>
+
+    <!-- 互動式台灣地圖 -->
+    <section class="max-w-6xl mx-auto mb-16 grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
+        <div class="lg:col-span-3 bg-gray-800 p-6 rounded-3xl border border-gray-700 shadow-inner flex justify-center relative">
+            <!-- 台灣 SVG 地圖 (簡化版路徑示意) -->
+            <svg id="taiwan-svg" viewBox="0 0 400 600" class="w-full max-w-[450px] h-auto">
+                <g id="map-group">
+                    <!-- 這裡使用簡化路徑代表各區域，實際可替換為精確 TopoJSON 路徑 -->
+                    <path class="county-path" d="M280,50 L320,80 L300,120 L260,100 Z" data-city="新北市" data-count="9982" data-ratio="0.25"></path>
+                    <path class="county-path" d="M285,85 L305,85 L300,105 L285,105 Z" data-city="臺北市" data-count="1908" data-ratio="0.08"></path>
+                    <path class="county-path" d="M150,420 L200,420 L200,480 L140,480 Z" data-city="臺南市" data-count="19990" data-ratio="1.07"></path>
+                    <path class="county-path" d="M140,360 L210,360 L210,415 L140,415 Z" data-city="嘉義縣" data-count="16944" data-ratio="3.50"></path>
+                    <path class="county-path" d="M160,485 L220,485 L220,560 L150,560 Z" data-city="高雄市" data-count="10200" data-ratio="0.37"></path>
+                    <path class="county-path" d="M220,450 L280,450 L280,580 L220,580 Z" data-city="臺東縣" data-count="8551" data-ratio="4.04"></path>
+                    <!-- 其他縣市路徑... -->
+                    <text x="20" y="580" fill="#718096" font-size="12">註：地圖為示意背景，顏色深淺依數量分級</text>
+                </g>
+            </svg>
+            <div id="tooltip"></div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            <h2 class="text-3xl font-bold border-l-8 border-orange-500 pl-4">全台分布熱區</h2>
+            <div class="bg-gray-900 p-6 rounded-2xl border border-orange-900/30">
+                <h3 class="text-orange-400 font-bold mb-2">● 關鍵數字分析</h3>
+                <p class="text-gray-300 text-sm leading-relaxed">
+                    113 年全國遊蕩犬估計總數為 **141,584** 隻 [1]。從地圖色彩分佈可見，**臺南市 (19,990)** 與 **嘉義縣 (16,944)** 為最深色的核心熱區，兩縣市合計占全國總量約 26% [1]。這顯示中南部地區的地理環境與農業型態，使得遊蕩犬管理壓力遠高於北部都會區（如臺北市僅 1,908 隻）。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 排序橫條圖 -->
+    <section class="max-w-5xl mx-auto mb-20">
+        <h2 class="text-3xl font-bold mb-6 border-l-8 border-orange-500 pl-4">每百人遊蕩犬數 (密度排名)</h2>
+        <div class="bg-gray-800 p-8 rounded-2xl border border-gray-700">
+            <div style="height: 500px;"><canvas id="barChart"></canvas></div>
+            <div class="mt-8 p-6 bg-gray-900 rounded-2xl">
+                <h3 class="text-orange-400 font-bold mb-2">● 關鍵數字分析</h3>
+                <p class="text-gray-300 text-sm leading-relaxed">
+                    若改以人口密度觀察，**臺東縣 (4.04)** 與 **嘉義縣 (3.50)** 遠高於全國平均值 **0.605** [1]。這意謂著在偏鄉與人口稀疏區，民眾日常生活中遭遇遊蕩犬的機率極高。相較之下，臺北市每百人僅 0.08 隻 [1]，兩者密度差距達 50 倍，反映出不同行政區在動保資源配置上需有截然不同的策略。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="text-center text-gray-500 text-sm pb-10 border-t border-gray-800 pt-8">
+        數據來源：農業部動物保護資訊網 (113年各縣市遊蕩犬估計數調查結果) [1, 2]
+    </footer>
+
+    <script>
+        const strayData = [
+            { city: "臺南市", count: 19990, ratio: 1.07 }, { city: "嘉義縣", count: 16944, ratio: 3.50 },
+            { city: "高雄市", count: 10200, ratio: 0.37 }, { city: "屏東縣", count: 10024, ratio: 1.26 },
+            { city: "新北市", count: 9982, ratio: 0.25 }, { city: "南投縣", count: 9644, ratio: 2.02 },
+            { city: "彰化縣", count: 9313, ratio: 0.75 }, { city: "臺東縣", count: 8551, ratio: 4.04 },
+            { city: "臺中市", count: 8542, ratio: 0.30 }, { city: "桃園市", count: 7893, ratio: 0.34 },
+            { city: "苗栗縣", count: 7403, ratio: 1.38 }, { city: "花蓮縣", count: 6983, ratio: 2.20 },
+            { city: "雲林縣", count: 4934, ratio: 0.75 }, { city: "基隆市", count: 3112, ratio: 0.86 },
+            { city: "新竹縣", count: 2396, ratio: 0.41 }, { city: "臺北市", count: 1908, ratio: 0.08 },
+            { city: "宜蘭縣", count: 1630, ratio: 0.36 }, { city: "嘉義市", count: 906, ratio: 0.34 },
+            { city: "澎湖縣", count: 520, ratio: 0.48 }, { city: "新竹市", count: 516, ratio: 0.11 },
+            { city: "金門縣", count: 167, ratio: 0.12 }, { city: "連江縣", count: 26, ratio: 0.19 }
+        ];
+
+        // 1. 地圖顏色與互動
+        const tooltip = document.getElementById('tooltip');
+        document.querySelectorAll('.county-path').forEach(path => {
+            const count = parseInt(path.getAttribute('data-count'));
+            // 根據數量設定顏色深淺
+            if(count > 15000) path.style.fill = '#f97316';
+            else if(count > 8000) path.style.fill = '#fb923c';
+            else path.style.fill = '#fdba74';
+
+            path.addEventListener('mousemove', (e) => {
+                tooltip.style.display = 'block';
+                tooltip.style.left = e.pageX + 15 + 'px';
+                tooltip.style.top = e.pageY + 15 + 'px';
+                tooltip.innerHTML = `
+                    <div class="font-bold text-orange-400">${path.getAttribute('data-city')}</div>
+                    <div>估計數：${Number(path.getAttribute('data-count')).toLocaleString()} 隻</div>
+                    <div class="text-xs text-gray-400">密度：${path.getAttribute('data-ratio')} (每百人)</div>
+                `;
+            });
+            path.addEventListener('mouseleave', () => tooltip.style.display = 'none');
+            path.addEventListener('click', () => {
+                gsap.to(path, { scale: 1.1, transformOrigin: "center center", duration: 0.2, yoyo: true, repeat: 1 });
+            });
+        });
+
+        // 2. 橫條圖初始化 (Chart.js)
+        const sortedData = [...strayData].sort((a, b) => b.ratio - a.ratio);
+        new Chart(document.getElementById('barChart'), {
+            type: 'bar',
+            data: {
+                labels: sortedData.map(d => d.city),
+                datasets: [{
+                    label: '每百人遊蕩犬數',
+                    data: sortedData.map(d => d.ratio),
+                    backgroundColor: sortedData.map(d => d.count > 10000 ? '#f97316' : '#ed8936'),
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { 
+                    x: { ticks: { color: '#a0aec0' }, grid: { color: '#2d3748' } },
+                    y: { ticks: { color: '#fff' }, grid: { display: false } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
